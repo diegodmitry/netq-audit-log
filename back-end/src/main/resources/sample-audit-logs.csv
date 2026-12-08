@@ -1,0 +1,4 @@
+id,sourceSystem,payload
+BATCH-001,NETQ,<audit><event>queued</event></audit>
+BATCH-002,TIBCO,<audit><event>processed</event></audit>
+BATCH-INVALID, ,<audit><event>rejected</event></audit>

@@ -1,0 +1,116 @@
+<a class="skip-link" href="#main">Ir para o conteúdo</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand" aria-label="NetQ Investigation Platform">
+      <span class="brand-mark" aria-hidden="true">N<span>Q</span></span>
+      <div class="brand-copy">
+        <strong>NetQ Investigation</strong>
+        <span>Audit log workspace</span>
+      </div>
+    </div>
+    <span class="environment"><span class="environment-dot" aria-hidden="true"></span> AMBIENTE LOCAL</span>
+  </div>
+</header>
+
+<main id="main" class="page-shell">
+  <section class="intro" aria-labelledby="page-title">
+    <div>
+      <p class="eyebrow">SUPORTE A APLICAÇÕES <span aria-hidden="true">/</span> INVESTIGAÇÃO</p>
+      <h1 id="page-title">Da linha importada<br><em>à evidência.</em></h1>
+      <p class="intro-copy">Consulta registos de auditoria e acompanha as linhas rejeitadas durante a importação. Uma visão do percurso entre Spring Batch, H2 e a API.</p>
+    </div>
+    <div class="intro-aside" aria-label="Fluxo dos dados">
+      <span class="aside-label">PERCURSO DOS DADOS</span>
+      <ol>
+        <li><span>01</span> CSV de exemplo</li>
+        <li><span>02</span> Spring Batch + H2</li>
+        <li><span>03</span> API REST</li>
+        <li><span>04</span> Angular</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="workspace" aria-label="Ferramentas de investigação">
+    <div class="panel search-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="section-index">01 / CONSULTA</p>
+          <h2>Procurar Audit Log</h2>
+        </div>
+        <span class="panel-icon" aria-hidden="true">↗</span>
+      </div>
+      <p class="panel-description">Pesquisa pelo identificador devolvido pela API. Experimenta um registo válido e uma linha rejeitada.</p>
+      <!-- #auditId dá à função search() acesso ao texto digitado neste input. -->
+      <form class="search-form" (submit)="search($event, auditId.value)">
+        <label for="audit-id">ID DO REGISTO</label>
+        <div class="search-controls">
+          <input #auditId id="audit-id" name="audit-id" type="text" value="BATCH-002" autocomplete="off" spellcheck="false" placeholder="Ex.: BATCH-002">
+          <button type="submit" [disabled]="searchLoading()">{{ searchLoading() ? 'A consultar…' : 'Consultar' }}</button>
+        </div>
+      </form>
+      <div class="examples">EXEMPLOS <span>BATCH-002</span><span>DEMO-001</span><span>BATCH-INVALID</span></div>
+
+      <!-- @if escolhe um estado de cada vez: carregamento, erro, resultado ou vazio. -->
+      <div class="result-area" aria-live="polite">
+        @if (searchLoading()) {
+          <div class="state-message">A consultar o backend…</div>
+        } @else if (searchError(); as message) {
+          <div class="state-message error-state"><span aria-hidden="true">!</span> {{ message }}</div>
+        } @else if (auditLog(); as log) {
+          <article class="audit-result" aria-label="Audit Log encontrado">
+            <div class="result-topline"><span class="success-dot" aria-hidden="true"></span> REGISTO ENCONTRADO <span>API REST</span></div>
+            <dl class="result-fields">
+              <div><dt>ID</dt><dd>{{ log.id }}</dd></div>
+              <div><dt>SISTEMA DE ORIGEM</dt><dd>{{ log.sourceSystem }}</dd></div>
+            </dl>
+            <div class="payload-block">
+              <span>PAYLOAD</span>
+              <pre>{{ log.payload }}</pre>
+            </div>
+          </article>
+        } @else {
+          <div class="empty-state">O resultado da consulta aparece aqui.</div>
+        }
+      </div>
+    </div>
+
+    <div class="panel rejected-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="section-index">02 / IMPORTAÇÃO</p>
+          <h2>Rejeições do ID consultado</h2>
+        </div>
+        <span class="count-badge">{{ matchingRejections().length }}</span>
+      </div>
+      <p class="panel-description">Mostro apenas as rejeições do ID pesquisado, com o motivo. O payload fica fora desta resposta da API.</p>
+      <button class="refresh-button" type="button" (click)="refreshRejections()" [disabled]="rejectionsLoading() || !searchedId()">↻ Atualizar lista</button>
+
+      <!-- O painel apresenta motivos de rejeição sem mostrar o payload da linha. -->
+      <div class="rejection-list" aria-live="polite">
+        @if (!searchedId()) {
+          <div class="empty-state">Consulta um ID para verificar se houve rejeições.</div>
+        } @else if (rejectionsLoading()) {
+          <div class="state-message">A carregar rejeições…</div>
+        } @else if (rejectionsError(); as message) {
+          <div class="state-message error-state"><span aria-hidden="true">!</span> {{ message }}</div>
+        } @else if (matchingRejections().length === 0) {
+          <div class="empty-state">Nenhuma rejeição encontrada para {{ searchedId() }}.</div>
+        } @else {
+          @for (item of matchingRejections(); track item.rejectionId) {
+            <article class="rejection-item">
+              <div class="rejection-head"><span class="rejection-indicator" aria-hidden="true"></span><strong>{{ item.id || 'ID vazio' }}</strong><span>#{{ item.rejectionId }}</span></div>
+              <p>{{ item.reason }}</p>
+              <small>SISTEMA DE ORIGEM: {{ item.sourceSystem || 'vazio' }}</small>
+            </article>
+          }
+        }
+      </div>
+    </div>
+  </section>
+
+  <footer class="page-footer">
+    <span>NETQ INVESTIGATION PLATFORM <span aria-hidden="true">·</span> AUDIT LOG WORKSPACE</span>
+    <span>Diego Dmitry Silva Santos</span>
+  </footer>
+</main>
